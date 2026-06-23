@@ -1,0 +1,53 @@
+{
+  "project_name": "CodeKataBattle",
+  "generated_at": "2026-06-23T12:33:03.827624",
+  "validation_success": true,
+  "profile": {
+    "project_name": "CodeKataBattle",
+    "description": "Plateforme de coding battles pour étudiants",
+    "languages": [
+      "Java",
+      "JavaScript"
+    ],
+    "frameworks": [
+      "Spring Boot",
+      "React"
+    ],
+    "databases": [
+      "MySQL"
+    ],
+    "ports": [
+      3000,
+      8080,
+      5432
+    ],
+    "package_manager": "npm",
+    "services": [
+      "web:3000",
+      "ckb-server:8080",
+      "database:5432",
+      "mail-server:25"
+    ],
+    "deployment": "docker",
+    "env_vars": {
+      "CKB_DB_URL": "URL de la base de données",
+      "CKB_GITHUB_TOKEN": "Token GitHub"
+    },
+    "summary": "Plateforme de développement de compétences pour les étudiants"
+  },
+  "files_generated": [
+    ".github/workflows/ci-cd.yml",
+    "README.md",
+    "architecture.mmd",
+    "ckb_server/Dockerfile",
+    "docker-compose.yml",
+    "infrapilot-report.json",
+    "k8s/ckb_server-deployment.yaml",
+    "k8s/database-deployment.yaml",
+    "k8s/ingress.yaml",
+    "k8s/mail_server-deployment.yaml",
+    "k8s/web-deployment.yaml",
+    "mail_server/Dockerfile",
+    "web/Dockerfile"
+  ]
+}

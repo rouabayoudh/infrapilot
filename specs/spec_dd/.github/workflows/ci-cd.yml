@@ -1,0 +1,84 @@
+# .github/workflows/ci-cd.yml — généré par InfraPilot
+# Projet : spec_DD
+#
+# Secrets GitHub à configurer dans Settings → Secrets :
+#   DOCKERHUB_USERNAME : ton nom d'utilisateur Docker Hub
+#   DOCKERHUB_TOKEN    : ton token d'accès Docker Hub
+#   KUBECONFIG         : contenu de ~/.kube/config (base64)
+
+name: CI/CD — spec_DD
+'on':
+  push:
+    branches:
+    - main
+  pull_request:
+    branches:
+    - main
+jobs:
+  test:
+    name: Run tests
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    - name: Build services for testing
+      run: docker compose build
+    - name: Run tests
+      run: docker compose run --rm backend mvn test
+  build:
+    name: Build & Push Docker images
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'push'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    - name: Login to Docker Hub
+      uses: docker/login-action@v3
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+    - name: Build image web
+      uses: docker/build-push-action@v5
+      with:
+        context: ./web
+        push: true
+        tags: ${{ secrets.DOCKERHUB_USERNAME }}/spec_dd-web:${{ github.sha }},${{
+          secrets.DOCKERHUB_USERNAME }}/spec_dd-web:latest
+    - name: Build image ckb_server
+      uses: docker/build-push-action@v5
+      with:
+        context: ./ckb_server
+        push: true
+        tags: ${{ secrets.DOCKERHUB_USERNAME }}/spec_dd-ckb_server:${{ github.sha
+          }},${{ secrets.DOCKERHUB_USERNAME }}/spec_dd-ckb_server:latest
+    - name: Build image mail_server
+      uses: docker/build-push-action@v5
+      with:
+        context: ./mail_server
+        push: true
+        tags: ${{ secrets.DOCKERHUB_USERNAME }}/spec_dd-mail_server:${{ github.sha
+          }},${{ secrets.DOCKERHUB_USERNAME }}/spec_dd-mail_server:latest
+  deploy:
+    name: Deploy to Kubernetes
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push'
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    - name: Configure kubectl
+      uses: azure/k8s-set-context@v3
+      with:
+        method: kubeconfig
+        kubeconfig: ${{ secrets.KUBECONFIG }}
+    - name: Deploy to Kubernetes
+      run: kubectl apply -f k8s/
+    - name: Wait for rollout
+      run: 'kubectl rollout status deployment/web --timeout=120s
+
+        kubectl rollout status deployment/ckb_server --timeout=120s'

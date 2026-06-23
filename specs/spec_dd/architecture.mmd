@@ -1,0 +1,10 @@
+graph TD
+    Client["👤 Client"]
+    web["web\nport 3000"]
+    ckb-server["ckb-server\nport 8080"]
+    database["database\nport 5432"]
+    mail-server["mail-server\nport 25"]
+    Client --> web
+    web --> ckb-server
+    ckb-server --> database
+    ckb-server --> mail-server

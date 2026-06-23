@@ -1,0 +1,106 @@
+# docker-compose.yml — généré par InfraPilot
+# Projet : spec_DD
+# Description : Plateforme de développement de compétences pour les étudiants
+#
+# Démarrage : docker compose up -d
+# Arrêt     : docker compose down
+# Logs      : docker compose logs -f
+
+version: '3.8'
+services:
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    image: spec_dd-web:latest
+    container_name: spec_dd-web
+    ports:
+    - 80:80
+    depends_on:
+      ckb_server:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -f http://localhost:80/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+    - app-network
+    restart: unless-stopped
+  ckb_server:
+    build:
+      context: ./ckb_server
+      dockerfile: Dockerfile
+    image: spec_dd-ckb_server:latest
+    container_name: spec_dd-ckb_server
+    ports:
+    - 8080:8080
+    environment:
+      DB_URL: URL de connexion à la base de données
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -f http://localhost:8080/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+    - app-network
+    restart: unless-stopped
+  database:
+    image: mysql:8
+    container_name: spec_dd-database
+    ports:
+    - 3306:3306
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppassword
+    volumes:
+    - database_data:/var/lib/mysql
+    healthcheck:
+      test:
+      - CMD
+      - mysqladmin
+      - ping
+      - -h
+      - localhost
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+    - app-network
+    restart: unless-stopped
+  mail_server:
+    build:
+      context: ./mail_server
+      dockerfile: Dockerfile
+    image: spec_dd-mail_server:latest
+    container_name: spec_dd-mail_server
+    ports:
+    - '25:25'
+    healthcheck:
+      test:
+      - CMD-SHELL
+      - curl -f http://localhost:25/ || exit 1
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+    - app-network
+    restart: unless-stopped
+networks:
+  app-network:
+    driver: bridge
+volumes:
+  database_data:
+    driver: local
